@@ -117,7 +117,10 @@ article section li>ul,article section li>ol{margin-top:.3rem}
 <li><p>Represent missing historical information with a separate dummy variable: 1 if historical data is available, 0 otherwise.</p>
 </li></ul>
 </li>
-<li><p>Regression-based methods:</p>
+</ol>
+</li></ul>
+</li>
+<li><p><strong>Regression-based methods:</strong> Regression-based methods reduce variance by teasing out the variation in the outcome that is unrelated to the treatment variable, allowing us to estimate the treatment effect more precisely.</p>
 <div class="equation"><div class="equation-math">\[Y_i = \alpha + \delta T_i + \beta X_i + \epsilon_i\]</div><span class="equation-label">Method 1</span></div>
 <div class="equation"><div class="equation-math">\[Y_i = \alpha + \delta T_i + \beta X_i + (\gamma X_i)T_i + \epsilon_i\]</div><span class="equation-label">Method 2</span></div>
 <p>In <strong>Method 1</strong>, the ATE (average treatment effect) is \(\delta\).</p>
@@ -133,8 +136,6 @@ ATE
 <li><p>Treatment and control groups have substantially unequal sample sizes; and</p>
 </li>
 <li><p>The covariance between \(X\) and \(Y\) differs substantially across groups, i.e., \(\operatorname{Cov}_{T=0}(X,Y)\) and \(\operatorname{Cov}_{T=1}(X,Y)\) are substantially different.</p>
-</li></ul>
-</li></ol>
 </li></ul>
 </li></ul></section>
 <section aria-labelledby="references">
