@@ -103,6 +103,10 @@ article section li>ul,article section li>ol{margin-top:.3rem}
 <li><p><strong>Pro Tips:</strong></p>
 <ol>
 <li><p>Use the same outcome metric from the pre-treatment period as the covariate. (Intuition: The stronger the correlation, the greater the variance reduction.)</p>
+<ul>
+<li><p>Recent developments (<a href="https://tech.instacart.com/variance-reduction-below-the-randomization-grain-31719f87a7d2?utm_source=chatgpt.com">Camelo et al., 2026</a>; <a href="https://whatstheimpact.substack.com/p/cuped-below-the-grain-predicting?utm_source=chatgpt.com">Hershaff, 2026</a>) have demonstrated that using predicted experiment-period outcomes as CUPED covariates can achieve greater variance reduction than using historical outcomes alone.</p></li>
+<li><p>The intuition is straightforward: these predictions not only leverage historical outcome information but also incorporate time information specific to the experiment period.</p></li>
+</ul>
 </li>
 <li><p>A longer pre-treatment period generally helps capture more stable user behavior, as long as the historical data remains relevant.</p>
 </li>
