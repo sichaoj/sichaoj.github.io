@@ -1,0 +1,166 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Beyond Traditional A/B Testing: A Practical Guide to Switchback Experiments · Sichao (Fiona) Jiang</title><link rel="stylesheet" href="../styles.css"><style>
+*{box-sizing:border-box}
+body{margin:0;color:#323b40;background:#fff;font:16px/1.65 Arial,Helvetica,sans-serif}
+main.post-main{max-width:860px;margin:auto;padding:48px 24px 72px}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12;margin:.35em 0}
+h2{font-size:1.45rem;margin:1.7em 0 .5em}
+a{color:#285a75}
+.meta,.table-note{color:#58636a;font-size:.9rem}
+main.post-main nav{border-block:1px solid #dfe5e8;padding:12px 0;margin:24px 0}
+main.post-main nav ul{display:flex;flex-wrap:wrap;gap:8px 24px;padding:0;list-style:none;margin:4px 0}
+figure{margin:22px 0 30px}
+img{display:block;width:100%;height:auto}
+.table-scroll{max-height:250px;overflow:auto;border:1px solid #dfe5e8;border-radius:4px}
+.table-scroll:focus-visible{outline:2px solid #285a75;outline-offset:3px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:8px 12px;text-align:right;border-bottom:1px solid #e8ecee;white-space:nowrap}
+thead th{position:sticky;top:0;background:#edf2f4}
+tbody th{font-weight:normal}
+main.post-main nav ul{display:grid;gap:.25rem}.table-scroll{max-height:none}th,td{text-align:center}figure img{max-width:600px;margin:auto}li{margin-block:.3rem}</style></head><body><aside class="sidebar"><a class="site-name" href="../index.html">sichaoj</a><nav class="nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../blog.html" aria-current="page">Blog</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a></nav></aside>
+<header class="mobile-header"><a class="site-name" href="../index.html">sichaoj</a><button class="menu-button" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="nav mobile-nav" aria-label="Mobile navigation"><a href="../index.html">Home</a><a href="../blog.html" aria-current="page">Blog</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a></nav></header>
+<div class="page" style="padding:0"><main class="post-main"><article><p><a href="../blog.html">← Back to Blog</a></p>
+<header><h1>Beyond Traditional A/B Testing: A Practical Guide to Switchback Experiments</h1><p class="meta">Estimated Reading Time: 7 min | Author: Sichao (Fiona) Jiang</p></header>
+<nav aria-label="Table of contents"><details><summary>Table of contents</summary><ul><li><a href="#1-context-why-traditional-a-b-testing-may-not-work">1. Context: Why traditional A/B testing may not work</a></li><li><a href="#2-what-are-they">2. What are they?</a></li><li><a href="#3-how-do-we-choose-between-the-two">3. How do we choose between the two?</a></li><li><a href="#4-switchback-experiments-from-design-to-analysis">4. Switchback Experiments: From Design to Analysis</a></li><li><a href="#5-additional-considerations-in-switchback-experiment-design-and-analysis">5. Additional Considerations in Switchback Experiment Design and Analysis</a></li><li><a href="#references">References</a></li></ul></details></nav>
+<h2 id="1-context-why-traditional-a-b-testing-may-not-work">1. Context: Why traditional A/B testing may not work</h2>
+<p>When running experiments with user-level randomization, we often encounter network effects, particularly in marketplace experiments. In simple terms, this means that assigning user A to treatment can affect user B's experience, even if user B is in the control group. This is also known as interference, a violation of the SUTVA assumption.</p>
+<p><strong>Example:</strong> <a href="https://careersatdoordash.com/blog/switchback-tests-and-randomized-experimentation-under-network-effects-at-doordash/">DoorDash</a> introduces surge pricing for a subset of customers in SF. Drivers may prioritize orders that offer higher compensation, leaving fewer drivers available for control-group customers. As a result, the experiment will have a biased treatment effect estimates.</p>
+<p>Intuitively, the solution is to move away from individual-level randomization and instead group users who share network effects into the same experimental unit. Two common approaches are <strong>switchback experiments</strong> and <strong>geo experiments</strong>.</p>
+<h2 id="2-what-are-they">2. What are they?</h2>
+<ul>
+<li><strong>Switchback experiment:</strong> An experimentation method that alternates between treatment and control over different time intervals.
+<ul>
+<li>For instance, in the below visual, we are alternating between different time blocks within the same geo.
+<div class="table-scroll" tabindex="0" role="region" aria-label="Experiment assignment by region and time"><table><thead><tr><th scope="col">Region</th><th scope="col">9 AM</th><th scope="col">10 AM</th><th scope="col">11 AM</th><th scope="col">12 PM</th><th scope="col">1 PM</th><th scope="col">2 PM</th></tr></thead><tbody><tr><td>SF</td><td>⬜</td><td>🟦</td><td>⬜</td><td>🟦</td><td>🟦</td><td>⬜</td></tr><tr><td>Seattle</td><td>🟦</td><td>⬜</td><td>🟦</td><td>⬜</td><td>⬜</td><td>🟦</td></tr><tr><td>NYC</td><td>⬜</td><td>🟦</td><td>🟦</td><td>⬜</td><td>🟦</td><td>⬜</td></tr><tr><td>Chicago</td><td>🟦</td><td>⬜</td><td>⬜</td><td>🟦</td><td>⬜</td><td>🟦</td></tr></tbody></table></div>
+</li></ul>
+</li></ul>
+<p>🟦 Treatment ⬜ Control</p>
+<ul>
+<li><strong>Geo experiment:</strong> An experimentation method that assigns geographic regions — such as DMAs, cities, ZIP codes, or states — to either treatment or control groups.
+<ul>
+<li>Below is a visual to demonstrate the settings.
+<div class="table-scroll" tabindex="0" role="region" aria-label="Experiment assignment by region and time"><table><thead><tr><th scope="col">Region</th><th scope="col">9 AM</th><th scope="col">10 AM</th><th scope="col">11 AM</th><th scope="col">12 PM</th><th scope="col">1 PM</th><th scope="col">2 PM</th></tr></thead><tbody><tr><td>SF</td><td>🟦</td><td>🟦</td><td>🟦</td><td>🟦</td><td>🟦</td><td>🟦</td></tr><tr><td>Seattle</td><td>⬜</td><td>⬜</td><td>⬜</td><td>⬜</td><td>⬜</td><td>⬜</td></tr><tr><td>NYC</td><td>🟦</td><td>🟦</td><td>🟦</td><td>🟦</td><td>🟦</td><td>🟦</td></tr><tr><td>Chicago</td><td>⬜</td><td>⬜</td><td>⬜</td><td>⬜</td><td>⬜</td><td>⬜</td></tr></tbody></table></div>
+</li></ul>
+</li></ul>
+<p>🟦 Treatment ⬜ Control</p>
+<h2 id="3-how-do-we-choose-between-the-two">3. How do we choose between the two?</h2>
+<p>The decision primarily depends on three factors:</p>
+<ul>
+<li><strong>Temporal carryover:</strong> Does treatment in one time block affect outcomes in subsequent time blocks?
+<ul>
+<li>For example, surge pricing may attract drivers to airport areas, reducing driver availability elsewhere. Even after surge pricing is turned off, the supply imbalance may <em>persist some time</em> until drivers redistribute across the city.
+</li></ul>
+</li>
+<li><strong>Geographic spillover:</strong> Does treatment in one geographic region affect outcomes in other regions?
+<ul>
+<li>For example, surge pricing are introduced in SF but not in Oakland, attracting drivers from Oakland to SF, reducing driver availability and increasing rider wait times in Oakland.
+</li></ul>
+</li>
+<li><strong>Statistical power:</strong> When both designs are valid, the method provides higher stats power is preferred.
+</li></ul>
+<figure><img src="https://raw.githubusercontent.com/sichaoj/Stats_ML_AI/main/images/geo_vs_switchback.png" width="600" alt="How carryover and spillover inform the choice of experimental design"></figure>
+<p>For the remainder of this write-up, I will focus on switchback experiments, covering the experimental design, and statistical analysis.</p>
+<h2 id="4-switchback-experiments-from-design-to-analysis">4. Switchback Experiments: From Design to Analysis</h2>
+<h3 id="4-1-general-experimentation-framework">4.1 General Experimentation Framework</h3>
+<p>Similar to traditional A/B tests, switchback experiments follow a standard experimentation framework:</p>
+<ol>
+<li><strong>Hypothesis:</strong> Define the hypothesis to be tested.
+</li>
+<li><strong>Metrics:</strong> Identify primary and guardrail metrics.
+</li>
+<li><strong>Unit of randomization:</strong> Determine the level at which treatment is randomly assigned.
+</li>
+<li><strong>Unit of analysis:</strong> Determine the level at which outcomes are analyzed.
+</li>
+<li><strong>Power analysis:</strong> Determine the required sample size and experiment duration.
+</li>
+<li><strong>Experiment health checks:</strong> Perform sanity checks, including covariate balance and sample ratio mismatch (SRM).
+</li>
+<li><strong>Treatment effect estimation:</strong> Estimate the average treatment effect (ATE), construct confidence intervals, and assess statistical significance.
+</li></ol>
+<h3 id="4-2-choosing-the-unit-of-randomization">4.2 Choosing the Unit of Randomization</h3>
+<p>The choice of randomization unit involves the goal of maximizing statistical power while minimizing interference.</p>
+<p>Two dimensions need to be considered:</p>
+<ul>
+<li><strong>Temporal granularity:</strong> Identify the smallest time window for which temporal carryover effects are negligible.
+<ul>
+<li>And of course, business considerations, such as switching costs and customer perception, should also be taken into account.
+</li></ul>
+</li>
+<li><strong>Geographic granularity:</strong> Identify the smallest geographic region for which geographic spillover effects are negligible.
+</li></ul>
+<h3 id="4-3-power-analysis-and-treatment-effect-estimation">4.3 Power Analysis and Treatment Effect Estimation</h3>
+<p>For the remainder of this write-up, I will focus on Steps 5 and 7: <strong>power analysis and treatment effect estimation.</strong></p>
+<p>The statistical methods used for these two steps depend on the relationship between the unit of randomization and the unit of analysis. Accordingly, I will discuss two scenarios:</p>
+<ul>
+<li><strong>Scenario 1: Unit of randomization = Unit of analysis.</strong> Treatment is assigned and outcomes are analyzed at the same level (e.g., both at the time-region level).
+</li>
+<li><strong>Scenario 2: Unit of randomization &gt; Unit of analysis.</strong> Treatment is assigned at a higher level, but outcomes are analyzed at a more granular level (e.g., randomization at the time-region level and analysis at the delivery level).
+</li></ul>
+<h4 id="scenario-1-unit-of-randomization-unit-of-analysis">Scenario 1: Unit of randomization = Unit of analysis</h4>
+<p>This scenario is relatively straightforward where we can follow the standard A/B testing framework, including conventional power analysis and t-tests.</p>
+<p>The visualization below illustrates how to handle buffer (washout) periods during data collection where the initial time period is excluded in the analysis.</p>
+<figure><img src="https://raw.githubusercontent.com/sichaoj/Stats_ML_AI/main/images/buffer_vis.png" width="600" alt="Washout periods between treatment and control time blocks"></figure>
+<p>An alternative approach is to use the <strong>Horvitz–Thompson estimator</strong>, which estimates treatment effects by weighting observed outcomes by their inverse assignment probabilities. This approach allows us to retain observations from the washout period when consecutive time blocks receive the same treatment assignment. Details on treatment effect estimation, power analysis, and confidence interval calculation can be found <a href="https://arxiv.org/html/2009.00148v4">here</a>.</p>
+<h4 id="scenario-2-unit-of-randomization-unit-of-analysis">Scenario 2: Unit of randomization &gt; Unit of analysis</h4>
+<ul>
+<li><strong>Treatment effect estimation and statistical inference:</strong> Fit a regression model (<code>Y ~ T</code>) with cluster-robust standard errors to estimate the treatment effect, construct confidence intervals, and assess statistical significance while accounting for within-cluster dependence.
+</li>
+<li><strong>Power analysis and sample size calculation:</strong> Apply either the <a href="https://medium.com/bolt-labs/tips-and-considerations-for-switchback-test-designs-d1bd7c493024">inflation factor (IF)</a> approach or the <a href="https://dl.acm.org/doi/10.1145/3219819.3219919">Delta method</a> to account for within-cluster dependence when estimating variance and determining the required sample size and/or experiment duration.
+</li></ul>
+<h2 id="5-additional-considerations-in-switchback-experiment-design-and-analysis">5. Additional Considerations in Switchback Experiment Design and Analysis</h2>
+<ul>
+<li>How to ensure there are no carryover effects beyond the chosen time window?
+<ul>
+<li>Conduct statistical testing following the approach proposed in Amazon's <a href="https://www.amazon.science/publications/carryover-detection-in-switchback-experimentation">Carryover Detection in Switchback Experimentation</a>: Compare estimates under different assumed carryover durations (e.g., 30 vs. 60 minutes) using data from the same experiment.
+<ul>
+<li>If the true carryover duration is 60 minutes but we assume 30 minutes, the two estimates may differ systematically in expectation.
+</li>
+<li>If the true carryover duration is no more than 30 minutes, the expected difference between the two estimates should be zero under the paper's assumptions.
+</li>
+<li>Note that a statistically insignificant difference does not necessarily establish the absence of carryover effects, particularly when statistical power is low.
+</li></ul>
+</li></ul>
+</li>
+<li>When designing a switchback experiment, should we independently randomize treatment assignments for each time block or randomize the first day's assignments and mirror them on the second day?
+<ul>
+<li>Benefits of mirroring: Guarantees equal numbers of treatment and control windows and balances treatment assignments across corresponding time slots. This improves temporal balance and can reduce estimation variance when daily patterns are similar.
+</li>
+<li>Limitations of mirroring: Mirroring may be less effective when day-over-day differences are substantial. For example, Friday may experience peak demand during commuting hours, while Saturday may experience peak demand in the afternoon or evening.
+</li></ul>
+</li>
+<li>What is the risk of not using clustered standard errors in Scenario II?
+<ul>
+<li>Ignoring positive within-cluster correlation treats correlated observations as independent, leading us to overestimate the amount of independent information available.
+</li>
+<li>As a result, we underestimate standard errors and obtain narrower confidence intervals, making random noise more likely to appear statistically significant even when the true treatment effect is zero.
+</li>
+<li>This leads to an <strong>inflated Type I error rate (more false positives)</strong>.
+</li></ul>
+</li></ul>
+<h2 id="references">References</h2>
+<ul>
+<li>Bojinov, I., Simchi-Levi, D., &amp; Zhao, J. (2023).
+<p><a href="https://arxiv.org/html/2009.00148v4">Design and Analysis of Switchback Experiments</a>. <em>Management Science</em>.</p>
+</li>
+<li>Missault, P., &amp; Masoero, L. (2025).
+<p><a href="https://www.amazon.science/publications/carryover-detection-in-switchback-experimentation">Carryover Detection in Switchback Experimentation</a>. <em>Amazon Science</em>.</p>
+</li>
+<li>Deng, A., Knoblich, U., &amp; Lu, J. (2018).
+<p><a href="https://dl.acm.org/doi/10.1145/3219819.3219919">Applying the Delta Method in Metric Analytics: A Practical Guide with Novel Ideas</a>. <em>ACM SIGKDD</em>.</p>
+</li>
+<li>Kastelman, D., &amp; Ramesh, R. (2018).
+<p><a href="https://careersatdoordash.com/blog/switchback-tests-and-randomized-experimentation-under-network-effects-at-doordash/">Switchback Tests and Randomized Experimentation Under Network Effects at DoorDash</a>. <em>DoorDash Engineering</em>.</p>
+</li>
+<li>Tang, Y., &amp; Huang, C. (2019).
+<p><a href="https://careersatdoordash.com/blog/cluster-robust-standard-error-in-switchback-experiments/">Analyzing Switchback Experiments by Cluster Robust Standard Error to Prevent False Positive Results</a>. <em>DoorDash Engineering</em>.</p>
+</li>
+<li>O'Connell, G., &amp; Bentes, C. (2022).
+<p><a href="https://medium.com/bolt-labs/tips-and-considerations-for-switchback-test-designs-d1bd7c493024">Tips and Considerations for Switchback Test Designs</a>. <em>Bolt Labs</em>.</p>
+</li>
+<li>Berk, M., Dorofiyenko, M., &amp; Silbert, N. (2022).
+<p><a href="https://code.tubitv.com/switchback-experimentation-at-tubi-d063645be030">Switchback Experimentation at Tubi</a>. <em>Tubi Engineering</em>.</p>
+</li>
+<li>Yi, Y. (2022).
+<p><a href="https://www.youtube.com/watch?v=pJcBAZD33SA">Experiment Rigor for the Design and Analysis of Switchback Experiments</a>. <em>YouTube Presentation</em>.</p>
+</li></ul>
+</article></main></div><script src="../site.js"></script></body></html>
