@@ -16,7 +16,7 @@ table{border-collapse:separate;border-spacing:0;width:100%;font-size:.9rem;font-
 th,td{padding:8px 12px;text-align:right;border-bottom:1px solid #e8ecee;white-space:nowrap}
 thead th{position:sticky;top:0;background:#edf2f4}
 tbody th{font-weight:normal}
-main.post-main nav ul{display:grid;gap:.25rem}.table-scroll{max-height:none}th,td{text-align:center}figure img{max-width:600px;margin:auto}li{margin-block:.3rem}</style></head><body><aside class="sidebar"><a class="site-name" href="../index.html">sichaoj</a><nav class="nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../blog.html" aria-current="page">Blog</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a></nav></aside>
+main.post-main nav ul{display:grid;gap:.25rem}.table-scroll{max-height:none}th,td{text-align:center}figure img{max-width:600px;margin:auto}li{margin-block:.3rem}.section-question{margin:1rem 0 .45rem}.section-question>strong{font-weight:600}.section-question .mirror-emphasis{font-weight:800}</style></head><body><aside class="sidebar"><a class="site-name" href="../index.html">sichaoj</a><nav class="nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../blog.html" aria-current="page">Blog</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a></nav></aside>
 <header class="mobile-header"><a class="site-name" href="../index.html">sichaoj</a><button class="menu-button" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="nav mobile-nav" aria-label="Mobile navigation"><a href="../index.html">Home</a><a href="../blog.html" aria-current="page">Blog</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a></nav></header>
 <div class="page" style="padding:0"><main class="post-main"><article><p><a href="../blog.html">← Back to Blog</a></p>
 <header><h1>Beyond traditional A/B testing: a practical guide to Switchback experiments</h1><p class="meta">Estimated Reading Time: 7 min | Author: Sichao (Fiona) Jiang</p></header>
@@ -110,32 +110,50 @@ main.post-main nav ul{display:grid;gap:.25rem}.table-scroll{max-height:none}th,t
 </li></ul>
 <h2 id="5-additional-considerations-in-switchback-experiment-design-and-analysis">5. Additional Considerations in Switchback Experiment Design and Analysis</h2>
 <ul>
-<li>How to ensure there are no carryover effects beyond the chosen time window?
+<li><p class="section-question"><strong>How to detect network effects?</strong></p>
 <ul>
-<li>Conduct statistical testing following the approach proposed in Amazon's <a href="https://www.amazon.science/publications/carryover-detection-in-switchback-experimentation">Carryover Detection in Switchback Experimentation</a>: Compare estimates under different assumed carryover durations (e.g., 30 vs. 60 minutes) using data from the same experiment.
+<li>As discussed in <a href="https://www.kdd.org/kdd2017/papers/view/detecting-network-effects-randomizing-over-randomized-experiments">Detecting Network Effects: Randomizing Over Randomized Experiments</a>, we can detect spillover effects by running two parallel A/B tests with different randomization designs:
 <ul>
-<li>If the true carryover duration is 60 minutes but we assume 30 minutes, the two estimates may differ systematically in expectation.
+<li>User-level A/B test: Randomize individual users into treatment and control groups.</li>
+<li>Cluster-randomized A/B test: Group users who are likely to affect one another into clusters and randomly assign each entire cluster to either treatment or control.</li>
+</ul>
 </li>
-<li>If the true carryover duration is no more than 30 minutes, the expected difference between the two estimates should be zero under the paper's assumptions.
+<li>Compare the treatment-effect estimates of the above two A/B tests. Test the difference directly. A difference beyond sampling noise is evidence of spillovers. For example, if surge pricing in SF draws drivers away from Oakland, we might overestimate the treatment effect because improvements in SF come at the expense of Oakland, rather than from an overall increase in marketplace efficiency.
+<figure><img src="network-effects.png" width="558" height="603" alt="Diagram comparing individual randomization with cluster randomization to detect network effects."></figure>
 </li>
-<li>Note that a statistically insignificant difference does not necessarily establish the absence of carryover effects, particularly when statistical power is low.
-</li></ul>
-</li></ul>
+<li>For carryover detection, we can follow Amazon’s <a href="https://www.amazon.science/publications/carryover-detection-in-switchback-experimentation">Carryover Detection in Switchback Experimentation</a> and compare estimates under different assumed carryover durations (e.g., 30 vs. 60 minutes) using data from the same experiment.
+<ul>
+<li>If the true carryover duration is 60 minutes but we assume 30 minutes, the two estimates may differ systematically in expectation.</li>
+<li>If the true carryover duration is no more than 30 minutes, the expected difference between the two estimates should be zero under the paper’s assumptions.</li>
+<li>Note that a statistically insignificant difference does not necessarily establish the absence of carryover effects, particularly when statistical power is low.</li>
+</ul>
 </li>
-<li>When designing a switchback experiment, should we independently randomize treatment assignments for each time block or randomize the first day's assignments and mirror them on the second day?
+</ul>
+</li>
+<li><p class="section-question"><strong>Once we detect network effects, how do we choose the time window and/or cluster size?</strong></p>
+<ul>
+<li>Run experiments: Test different cluster sizes or time windows using the setup discussed above for detecting network effects. Estimate the treatment effect and margin of error (MOE) for each design.</li>
+<li>Evaluate the bias–variance trade-off:
+<ul><li>Bias: Compare treatment effect estimates across designs to assess sensitivity to potential interference.</li>
+<li>Variance: Compare MOEs to assess estimation precision.</li></ul>
+</li>
+<li>Select the design: Minimize MOE while keeping potential bias within an acceptable range, accounting for business needs, switching costs, statistical power, and operational constraints.</li>
+</ul>
+</li>
+<li><p class="section-question"><strong>When designing a switchback experiment, should we independently randomize treatment assignments for each time block or randomize the first day's assignments and <strong class="mirror-emphasis">mirror</strong> them on the second day?</strong></p>
 <ul>
 <li>Benefits of mirroring: Guarantees equal numbers of treatment and control windows and balances treatment assignments across corresponding time slots. This improves temporal balance and can reduce estimation variance when daily patterns are similar.
 </li>
 <li>Limitations of mirroring: Mirroring may be less effective when day-over-day differences are substantial. For example, Friday may experience peak demand during commuting hours, while Saturday may experience peak demand in the afternoon or evening.
 </li></ul>
 </li>
-<li>What is the risk of not using clustered standard errors in Scenario II?
+<li><p class="section-question"><strong>What is the risk of not using clustered standard errors in above Scenario 2: Unit of randomization &gt; Unit of analysis?</strong></p>
 <ul>
 <li>Ignoring positive within-cluster correlation treats correlated observations as independent, leading us to overestimate the amount of independent information available.
 </li>
 <li>As a result, we underestimate standard errors and obtain narrower confidence intervals, making random noise more likely to appear statistically significant even when the true treatment effect is zero.
 </li>
-<li>This leads to an <strong>inflated Type I error rate (more false positives)</strong>.
+<li>This leads to an inflated Type I error rate (more false positives).
 </li></ul>
 </li></ul>
 <h2 id="references">References</h2>
